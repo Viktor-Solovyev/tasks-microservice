@@ -17,10 +17,11 @@ RESTful-микросервис для управления проектами и
 - **`projects`**: `id`, `name` (unique), `description`, `created_at`, `updated_at`
 - **`tasks`**: `id`, `title`, `description`, `status` (`todo` | `in_progress` | `done`), `priority` (`low` | `medium` | `high`), `project_id` (`FK -> projects.id`, `ON DELETE CASCADE`), `created_at`, `updated_at`
 
-## Эндпоинты REST API
+## Эндпоинты и веб-интерфейс
 
-### Системные
-- `GET /` — информация о сервисе
+### Веб-интерфейс и системные маршруты
+- `GET /` — полноценный веб-интерфейс **TaskFlow** для управления проектами, задачами, фильтрами и просмотра журнала HTTP-запросов
+- `GET /api/info` — JSON-информация о сервисе
 - `GET /health` — проверка доступности API и подключения к PostgreSQL
 - `GET /docs` — интерактивная документация Swagger UI
 

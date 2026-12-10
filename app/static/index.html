@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow — Проекты и задачи</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">TF</div>
+        <div>
+          <h1 class="brand-title">TaskFlow</h1>
+          <p class="brand-subtitle">Микросервис управления проектами и задачами</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="health-badge" class="health-badge health-loading" title="Состояние API и PostgreSQL">
+          <span class="health-dot"></span>
+          <span id="health-text">Проверка БД...</span>
+        </div>
+        <button id="toggle-log-btn" class="btn btn-ghost btn-sm" type="button">
+          HTTP-лог (<span id="log-count">0</span>)
+        </button>
+        <a class="btn btn-ghost btn-sm" href="/docs" target="_blank" rel="noopener">Swagger API</a>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Projects Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <h2>Проекты</h2>
+          <button id="new-project-btn" class="btn btn-primary btn-sm" type="button">+ Проект</button>
+        </div>
+
+        <button id="all-projects-btn" class="project-all-btn active" type="button">
+          <span>Все задачи</span>
+          <span id="total-tasks-badge" class="count-pill">0</span>
+        </button>
+
+        <div id="projects-list" class="projects-list" aria-live="polite"></div>
+      </aside>
+
+      <!-- Main Tasks Area -->
+      <main class="main-content">
+        <!-- Project Hero / Summary -->
+        <section class="context-card">
+          <div class="context-info">
+            <div class="context-title-row">
+              <h2 id="active-title">Все задачи</h2>
+              <span id="active-count-pill" class="count-pill">0 задач</span>
+            </div>
+            <p id="active-description" class="context-description">
+              Выберите проект слева или создайте новую задачу прямо здесь.
+            </p>
+          </div>
+          <div class="context-actions">
+            <button id="edit-project-btn" class="btn btn-secondary btn-sm hidden" type="button">
+              Редактировать проект
+            </button>
+            <button id="delete-project-btn" class="btn btn-danger-outline btn-sm hidden" type="button">
+              Удалить проект
+            </button>
+            <button id="new-task-btn" class="btn btn-primary" type="button">
+              + Новая задача
+            </button>
+          </div>
+        </section>
+
+        <!-- Stats Strip -->
+        <section class="stats-grid" aria-label="Статистика задач">
+          <div class="stat-card">
+            <span class="stat-label">Всего</span>
+            <strong id="stat-total" class="stat-value">0</strong>
+          </div>
+          <div class="stat-card stat-todo">
+            <span class="stat-label">К выполнению</span>
+            <strong id="stat-todo" class="stat-value">0</strong>
+          </div>
+          <div class="stat-card stat-progress">
+            <span class="stat-label">В работе</span>
+            <strong id="stat-progress" class="stat-value">0</strong>
+          </div>
+          <div class="stat-card stat-done">
+            <span class="stat-label">Готово</span>
+            <strong id="stat-done" class="stat-value">0</strong>
+          </div>
+        </section>
+
+        <!-- Filters Bar -->
+        <section class="filters-bar">
+          <div class="status-tabs" role="tablist" aria-label="Фильтр по статусу">
+            <button class="tab-btn active" data-status="" type="button">Все</button>
+            <button class="tab-btn" data-status="todo" type="button">К выполнению</button>
+            <button class="tab-btn" data-status="in_progress" type="button">В работе</button>
+            <button class="tab-btn" data-status="done" type="button">Готово</button>
+          </div>
+
+          <div class="filters-right">
+            <select id="priority-filter" class="select-input" aria-label="Фильтр по приоритету">
+              <option value="">Любой приоритет</option>
+              <option value="high">Высокий приоритет</option>
+              <option value="medium">Средний приоритет</option>
+              <option value="low">Низкий приоритет</option>
+            </select>
+
+            <input
+              id="search-input"
+              class="text-input search-input"
+              type="search"
+              placeholder="Поиск по названию или описанию..."
+              aria-label="Поиск задач"
+            />
+          </div>
+        </section>
+
+        <!-- Tasks List -->
+        <section id="tasks-container" class="tasks-list" aria-live="polite"></section>
+      </main>
+    </div>
+
+    <!-- Collapsible HTTP Request Log Drawer -->
+    <section id="http-log-panel" class="http-log-panel hidden" aria-label="Журнал HTTP-запросов">
+      <div class="http-log-header">
+        <div>
+          <strong>Журнал REST API запросов</strong>
+          <span class="http-log-hint">Реальные запросы браузера к микросервису (PostgreSQL)</span>
+        </div>
+        <div class="http-log-controls">
+          <button id="clear-log-btn" class="btn btn-ghost btn-sm" type="button">Очистить</button>
+          <button id="close-log-btn" class="btn btn-ghost btn-sm" type="button">Скрыть</button>
+        </div>
+      </div>
+      <div id="http-log-entries" class="http-log-entries"></div>
+    </section>
+  </div>
+
+  <!-- Project Modal -->
+  <div id="project-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="project-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="project-modal-title">Новый проект</h3>
+        <button class="icon-btn" data-close-modal="project-modal" type="button" aria-label="Закрыть">&times;</button>
+      </div>
+      <form id="project-form" novalidate>
+        <input type="hidden" id="project-id-field" />
+        <div class="form-group">
+          <label for="project-name-field">Название проекта <span class="required">*</span></label>
+          <input id="project-name-field" class="text-input" type="text" maxlength="100" placeholder="Например: DevOps Лабораторная" required />
+        </div>
+        <div class="form-group">
+          <label for="project-desc-field">Описание</label>
+          <textarea id="project-desc-field" class="text-input textarea-input" rows="3" maxlength="2000" placeholder="Краткое описание проекта..."></textarea>
+        </div>
+        <div id="project-form-error" class="form-error hidden"></div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" data-close-modal="project-modal" type="button">Отмена</button>
+          <button id="project-submit-btn" class="btn btn-primary" type="submit">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Task Modal -->
+  <div id="task-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="task-modal-title">Новая задача</h3>
+        <button class="icon-btn" data-close-modal="task-modal" type="button" aria-label="Закрыть">&times;</button>
+      </div>
+      <form id="task-form" novalidate>
+        <input type="hidden" id="task-id-field" />
+        <div class="form-group">
+          <label for="task-project-field">Проект <span class="required">*</span></label>
+          <select id="task-project-field" class="select-input" required></select>
+        </div>
+        <div class="form-group">
+          <label for="task-title-field">Название задачи <span class="required">*</span></label>
+          <input id="task-title-field" class="text-input" type="text" maxlength="150" placeholder="Например: Настроить Docker Compose" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="task-status-field">Статус</label>
+            <select id="task-status-field" class="select-input">
+              <option value="todo">К выполнению</option>
+              <option value="in_progress">В работе</option>
+              <option value="done">Готово</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="task-priority-field">Приоритет</label>
+            <select id="task-priority-field" class="select-input">
+              <option value="low">Низкий</option>
+              <option value="medium" selected>Средний</option>
+              <option value="high">Высокий</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="task-desc-field">Описание</label>
+          <textarea id="task-desc-field" class="text-input textarea-input" rows="3" maxlength="2000" placeholder="Детали задачи..."></textarea>
+        </div>
+        <div id="task-form-error" class="form-error hidden"></div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" data-close-modal="task-modal" type="button">Отмена</button>
+          <button id="task-submit-btn" class="btn btn-primary" type="submit">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

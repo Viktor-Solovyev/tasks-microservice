@@ -2,9 +2,20 @@ from fastapi.testclient import TestClient
 
 
 def test_root_and_health(client: TestClient) -> None:
-    root_resp = client.get("/")
-    assert root_resp.status_code == 200
-    assert root_resp.json()["docs"] == "/docs"
+    ui_resp = client.get("/")
+    assert ui_resp.status_code == 200
+    assert "text/html" in ui_resp.headers["content-type"]
+    assert "TaskFlow" in ui_resp.text
+
+    css_resp = client.get("/static/styles.css")
+    assert css_resp.status_code == 200
+    js_resp = client.get("/static/app.js")
+    assert js_resp.status_code == 200
+
+    info_resp = client.get("/api/info")
+    assert info_resp.status_code == 200
+    assert info_resp.json()["docs"] == "/docs"
+    assert info_resp.json()["ui"] == "/"
 
     health_resp = client.get("/health")
     assert health_resp.status_code == 200

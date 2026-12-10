@@ -1,8 +1,10 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -13,6 +15,7 @@ from app.exceptions import register_exception_handlers
 from app.routers import projects, tasks
 
 settings = get_settings()
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
 @asynccontextmanager
@@ -29,15 +32,22 @@ app = FastAPI(
 )
 
 register_exception_handlers(app)
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 app.include_router(projects.router)
 app.include_router(tasks.router)
 
 
-@app.get("/", tags=["System"], summary="Service overview")
-def root() -> dict[str, str]:
+@app.get("/", include_in_schema=False)
+def web_ui() -> FileResponse:
+    return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/api/info", tags=["System"], summary="Service overview")
+def api_info() -> dict[str, str]:
     return {
         "service": settings.APP_NAME,
         "version": settings.APP_VERSION,
+        "ui": "/",
         "docs": "/docs",
         "health": "/health",
     }
